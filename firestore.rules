@@ -1,0 +1,145 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: problems
+// Fields:
+//   - title: string (required)
+//   - slug: string (required)
+//   - description: string (required, markdown)
+//   - inputFormat: string
+//   - outputFormat: string
+//   - constraints: string
+//   - timeLimit: number (seconds)
+//   - memoryLimit: number (KB)
+//   - difficulty: string (Easy, Medium, Hard)
+//   - tags: list (strings)
+//   - testCases: list (objects: {input, output, isSample})
+//   - createdAt: timestamp
+//   - authorId: string
+//
+// Collection: submissions
+// Fields:
+//   - problemId: string (required)
+//   - problemTitle: string
+//   - userId: string (required)
+//   - userName: string
+//   - languageId: number (required)
+//   - languageName: string
+//   - sourceCode: string (required)
+//   - status: string (Accepted, Wrong Answer, etc.)
+//   - time: number
+//   - memory: number
+//   - createdAt: timestamp
+//   - errorMessage: string
+//
+// Collection: userStats
+// Fields:
+//   - userId: string (required)
+//   - displayName: string
+//   - photoURL: string
+//   - solvedCount: number
+//   - totalPoints: number
+//   - rating: number
+//   - solvedProblems: list (strings)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "lethaibinh037@gmail.com" && request.auth.token.email_verified == true) ||
+         (request.auth.token.email == "admin@iteamoj.com"));
+    }
+
+    function isValidProblem(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             data.slug is string && data.slug.size() > 0 &&
+             data.description is string && data.description.size() < 10000 &&
+             data.testCases is list &&
+             data.points is number;
+    }
+
+    function isValidSubmission(data) {
+      return data.problemId is string &&
+             data.userId == request.auth.uid &&
+             data.sourceCode is string && data.sourceCode.size() < 50000 &&
+             data.languageId is number;
+    }
+
+    function isValidUserStats(data) {
+      return data.userId is string &&
+             data.displayName is string &&
+             data.solvedCount is number &&
+             data.totalPoints is number &&
+             data.rating is number;
+    }
+
+    // Problems: Anyone can read, only admins can write
+    match /problems/{problemId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() && isValidProblem(request.resource.data);
+    }
+
+    // Submissions: Users can read their own or all (standard for OJ), but only write their own
+    match /submissions/{submissionId} {
+      allow read: if true; 
+      allow create: if isAuthenticated() && isValidSubmission(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    // UserStats: Anyone can read (leaderboard), only system or user can update (via controlled logic)
+    match /userStats/{userId} {
+      allow read: if true;
+      allow write: if (isAdmin() || isOwner(userId)) && isValidUserStats(request.resource.data);
+    }
+    
+    // Users collection for roles
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+
+    // Organizations: Anyone can read, only members can update (via logic), anyone can create
+    match /organizations/{orgId} {
+      allow get, list: if true;
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && (
+        request.auth.uid == resource.data.ownerId || 
+        (request.resource.data.members.hasAll(resource.data.members) && 
+         request.resource.data.members.size() == resource.data.members.size() + 1 &&
+         request.resource.data.members.hasAny([request.auth.uid]))
+      );
+      allow delete: if isAuthenticated() && request.auth.uid == resource.data.ownerId;
+    }
+
+    // Contests: Anyone can read, only admin or org owner can create/update
+    match /contests/{contestId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && (
+        isAdmin() || 
+        request.auth.uid == resource.data.authorId ||
+        (resource.data.organizationId != null && 
+         get(/databases/$(database)/documents/organizations/$(resource.data.organizationId)).data.ownerId == request.auth.uid)
+      );
+      allow delete: if isAuthenticated() && (
+        isAdmin() || 
+        request.auth.uid == resource.data.authorId
+      );
+    }
+  }
+}

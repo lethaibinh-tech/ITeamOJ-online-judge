@@ -1,0 +1,115 @@
+{
+  "entities": {
+    "Problem": {
+      "title": "Problem",
+      "description": "A programming problem with statement, constraints, and test cases.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Problem title" },
+        "slug": { "type": "string", "description": "Unique URL-friendly identifier" },
+        "description": { "type": "string", "description": "Markdown problem description" },
+        "inputFormat": { "type": "string", "description": "Description of input format" },
+        "outputFormat": { "type": "string", "description": "Description of output format" },
+        "constraints": { "type": "string", "description": "Problem constraints" },
+        "timeLimit": { "type": "number", "description": "Time limit in seconds" },
+        "memoryLimit": { "type": "number", "description": "Memory limit in KB" },
+        "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"] },
+        "points": { "type": "number", "description": "Points awarded for solving" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "testCases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "input": { "type": "string" },
+              "output": { "type": "string" },
+              "isSample": { "type": "boolean" }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "authorId": { "type": "string" }
+      },
+      "required": ["title", "slug", "description", "testCases"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "A user's code submission for a problem.",
+      "type": "object",
+      "properties": {
+        "problemId": { "type": "string" },
+        "problemTitle": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "languageId": { "type": "number", "description": "Judge0 language ID" },
+        "languageName": { "type": "string" },
+        "sourceCode": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pending", "Accepted", "Wrong Answer", "Time Limit Exceeded", "Memory Limit Exceeded", "Runtime Error", "Compilation Error"] },
+        "time": { "type": "number", "description": "Execution time in seconds" },
+        "memory": { "type": "number", "description": "Memory used in KB" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "errorMessage": { "type": "string" }
+      },
+      "required": ["problemId", "userId", "languageId", "sourceCode", "status"]
+    },
+    "UserStats": {
+      "title": "UserStats",
+      "description": "Aggregated statistics for a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "solvedCount": { "type": "number" },
+        "totalPoints": { "type": "number" },
+        "rating": { "type": "number" },
+        "solvedProblems": { "type": "array", "items": { "type": "string" } },
+        "organizationId": { "type": "string" },
+        "organizationName": { "type": "string" }
+      },
+      "required": ["userId", "displayName"]
+    },
+    "Organization": {
+      "title": "Organization",
+      "description": "A group of users like a school, class, or club.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "members": { "type": "array", "items": { "type": "string" } },
+        "inviteCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "memberCount": { "type": "number" }
+      },
+      "required": ["name", "ownerId", "inviteCode"]
+    },
+    "Contest": {
+      "title": "Contest",
+      "description": "A competitive programming contest with multiple problems.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "problems": { "type": "array", "items": { "type": "string" } },
+        "organizationId": { "type": "string" },
+        "organizationName": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["Upcoming", "Ongoing", "Past"] }
+      },
+      "required": ["title", "startTime", "endTime", "problems", "authorId"]
+    }
+  },
+  "firestore": {
+    "/problems/{problemId}": { "schema": "Problem", "description": "Collection of problems" },
+    "/submissions/{submissionId}": { "schema": "Submission", "description": "Collection of submissions" },
+    "/userStats/{userId}": { "schema": "UserStats", "description": "User statistics for leaderboard" },
+    "/organizations/{orgId}": { "schema": "Organization", "description": "Collection of organizations" },
+    "/contests/{contestId}": { "schema": "Contest", "description": "Collection of contests" }
+  }
+}
